@@ -8,7 +8,6 @@ import {
 } from "react";
 import { jwtDecode } from "jwt-decode";
 
-
 type UserData = { name: string; photo: string } | null;
 
 type authContext = {
@@ -27,24 +26,33 @@ export const AuthContext = createContext<authContext>({
   setUserData: () => {},
 });
 
-export default function AuthContextProvider({children,}: {children: ReactNode;}) {
+export default function AuthContextProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [userLogin, setUserLogin] = useState(() =>
     localStorage.getItem("userToken"),
   );
   const [userData, setUserData] = useState<UserData>(() =>
-    JSON.parse(localStorage.getItem("userData") || "null")
-);
+    JSON.parse(localStorage.getItem("userData") || "null"),
+  );
   const [userId, setuserId] = useState("");
 
   useEffect(() => {
-    if (localStorage.getItem("userToken")) {
-      const { user }: { user: string } = jwtDecode(localStorage.getItem("userToken"))
-      setuserId(user)
-    }
+    const token = localStorage.getItem("userToken");
+    if (!token) return;
+
+    const decoded = jwtDecode<{ user: { _id: string } | string }>(token);
+    setuserId(
+      typeof decoded.user === "string" ? decoded.user : decoded.user._id,
+    );
   }, [userLogin]);
 
   return (
-    <AuthContext.Provider value={{ userLogin, setUserLogin, userId,  userData, setUserData }}>
+    <AuthContext.Provider
+      value={{ userLogin, setUserLogin, userId, userData, setUserData }}
+    >
       {children}
     </AuthContext.Provider>
   );

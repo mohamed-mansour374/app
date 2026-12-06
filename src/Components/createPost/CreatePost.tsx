@@ -12,12 +12,11 @@ export default function CreatePost() {
 
   const [isUploaded, setisUploaded] = useState("");
   const query = useQueryClient();
-  const formData = new FormData();
-  const textInput = useRef(null);
-  const imgInput = useRef(null);
+  const textInput = useRef<HTMLTextAreaElement>(null);
+  const imgInput = useRef<HTMLInputElement>(null);
 
-  function createPost() {
-    return axios.post(`https://route-posts.routemisr.com/posts`, formData, {
+  function createPost(data: FormData) {
+    return axios.post(`https://route-posts.routemisr.com/posts`, data, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem("userToken")}`,
       },
@@ -25,8 +24,8 @@ export default function CreatePost() {
   }
 
   function clearForm() {
-    textInput.current.value = "";
-    imgInput.current.value = "";
+    textInput.current!.value = "";
+    imgInput.current!.value = "";
     setisUploaded("");
   }
 
@@ -57,19 +56,21 @@ export default function CreatePost() {
   });
 
   function handleCreatePost() {
-    if (textInput.current.value === "" && imgInput.current.value === "") return;
+    if (!textInput.current || !imgInput.current) return;
+    if (textInput.current.value === "" && !imgInput.current.files?.[0]) return;
+
+    const formData = new FormData();
 
     if (textInput.current.value) {
       formData.append("body", textInput.current.value);
     }
 
-    if (imgInput.current.value) {
-      formData.append("image", imgInput.current.files[0]);
-    }
-    mutate();
+    const file = imgInput.current.files?.[0];
+    if (file) formData.append("image", file);
+    mutate(formData);
   }
 
-  function handleImage(e:React.ChangeEvent<HTMLInputElement>) {
+  function handleImage(e: React.ChangeEvent<HTMLInputElement>) {
     const path = URL.createObjectURL(e.target.files?.[0] as File);
     setisUploaded(path);
   }
